@@ -22,6 +22,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.13.0",
+    date: "2026-07-06",
+    changes: [
+      "After a photo uploads, it now appears in the folder right away.",
+      "Finished uploads clear from the “This session” list automatically after a few seconds.",
+    ],
+  },
+  {
     version: "0.12.3",
     date: "2026-07-06",
     changes: [

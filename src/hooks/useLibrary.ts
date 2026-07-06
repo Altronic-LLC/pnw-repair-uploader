@@ -36,14 +36,21 @@ export interface UploadArgs {
   onProgress?: (pct: number) => void;
 }
 
-/** Upload a file, then refresh the folder's file list on success. */
+/** Upload a file, then optimistically show it in the folder's file list. */
 export function useUpload() {
   const qc = useQueryClient();
   return useMutation<LibraryFile, Error, UploadArgs>({
     mutationFn: ({ folderPath, fileName, blob, onProgress }) =>
       uploadFile(folderPath, fileName, blob, onProgress),
-    onSuccess: (_file, { folderPath }) => {
-      void qc.invalidateQueries({ queryKey: ["files", folderPath] });
+    onSuccess: (file, { folderPath }) => {
+      // Show the uploaded photo in its folder right away, using the real item
+      // Graph returned (not a guess). We deliberately DON'T invalidate/refetch
+      // here — a race with SharePoint's listing could briefly drop the file the
+      // user just saw. It reconciles on the next natural refetch.
+      qc.setQueryData<LibraryFile[]>(["files", folderPath], (prev) => {
+        const list = prev ?? [];
+        return list.some((f) => f.id === file.id) ? list : [file, ...list];
+      });
     },
   });
 }

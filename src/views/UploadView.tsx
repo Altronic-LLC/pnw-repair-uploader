@@ -1,5 +1,5 @@
 import { Camera, ChevronLeft, FileText, Image as ImageIcon } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { CameraCapture } from "@/components/CameraCapture";
 import { FolderPicker } from "@/components/FolderPicker";
@@ -17,6 +17,10 @@ interface Captured {
   suggestedName: string;
   previewUrl: string;
 }
+
+// How long a finished upload lingers in the "This session" list before it
+// auto-clears (the file itself is already shown in the folder by then).
+const DONE_DISMISS_MS = 4000;
 
 /**
  * The whole kiosk flow:
@@ -36,6 +40,9 @@ export function UploadView() {
   const [previewFile, setPreviewFile] = useState<LibraryFile | null>(null);
   const [uploads, setUploads] = useState<PendingUpload[]>([]);
   const idRef = useRef(0);
+  // Pending auto-dismiss timers for finished uploads, cleared on unmount.
+  const dismissTimers = useRef<number[]>([]);
+  useEffect(() => () => dismissTimers.current.forEach((t) => clearTimeout(t)), []);
 
   // Files only show (and are only fetched) inside a "Job" folder or deeper.
   const filesVisible = showFilesHere(path);
@@ -66,7 +73,13 @@ export function UploadView() {
         onProgress: (pct) => patch(item.localId, { progress: pct }),
       },
       {
-        onSuccess: () => patch(item.localId, { status: "done", progress: 100 }),
+        onSuccess: () => {
+          // The file is now shown in the folder (optimistic insert in useUpload),
+          // so let the "This session" row briefly confirm, then auto-clear it.
+          patch(item.localId, { status: "done", progress: 100 });
+          const t = window.setTimeout(() => removeUpload(item.localId), DONE_DISMISS_MS);
+          dismissTimers.current.push(t);
+        },
         onError: (err) =>
           patch(item.localId, { status: "error", error: friendlyError(err) }),
       },
