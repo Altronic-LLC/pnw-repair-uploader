@@ -252,5 +252,13 @@ function friendlyError(err: Error): string {
   if (/Not signed in|session|401/i.test(msg)) return "Sign-in expired — sign in again.";
   if (/403|denied|permission/i.test(msg)) return "You don’t have permission to upload here.";
   if (/network|fetch|Failed to fetch/i.test(msg)) return "Network problem — check the connection and retry.";
-  return msg.length > 120 ? "Upload failed — tap retry." : msg;
+  if (msg.length <= 120) return msg;
+  // Long Graph error body — surface the useful bits (HTTP status + error code)
+  // instead of a bare "tap retry" so failures are diagnosable.
+  const status = msg.match(/\((\d{3})\)/)?.[1];
+  const code = msg.match(/"code"\s*:\s*"([^"]+)"/)?.[1];
+  if (status || code) {
+    return `Upload failed${status ? ` (${status})` : ""}${code ? `: ${code}` : ""} — tap retry.`;
+  }
+  return "Upload failed — tap retry.";
 }

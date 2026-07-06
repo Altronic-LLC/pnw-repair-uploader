@@ -48,6 +48,19 @@ function folderAddress(path: string): string {
   return clean ? `${driveBase()}/root:/${encodeURI(clean)}:` : `${driveBase()}/root`;
 }
 
+/**
+ * Graph item-address for a NEW file `fileName` inside `folderPath`. The file
+ * name must live INSIDE the path expression (…/root:/<folder>/<file>:), so we
+ * build the whole relative path and close it with a single colon. Appending the
+ * name after folderAddress() (which already closes the path) produces an invalid
+ * "…/<folder>:/<file>:" address that Graph rejects.
+ */
+function fileAddress(folderPath: string, fileName: string): string {
+  const folder = folderPath.replace(/^\/+|\/+$/g, "");
+  const rel = folder ? `${folder}/${fileName}` : fileName;
+  return `${driveBase()}/root:/${encodeURI(rel)}:`;
+}
+
 interface GraphDriveItem {
   id: string;
   name: string;
@@ -138,7 +151,7 @@ async function simpleUpload(
   blob: Blob,
   onProgress?: (pct: number) => void,
 ): Promise<LibraryFile> {
-  const target = `${folderAddress(folderPath)}/${encodeURIComponent(fileName)}:/content`;
+  const target = `${fileAddress(folderPath, fileName)}/content`;
   const res = await graphFetchRaw(target, {
     method: "PUT",
     headers: { "Content-Type": blob.type || "application/octet-stream" },
@@ -170,7 +183,7 @@ async function sessionUpload(
   onProgress?: (pct: number) => void,
 ): Promise<LibraryFile> {
   const sessionRes = await graphFetchRaw(
-    `${folderAddress(folderPath)}/${encodeURIComponent(fileName)}:/createUploadSession`,
+    `${fileAddress(folderPath, fileName)}/createUploadSession`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

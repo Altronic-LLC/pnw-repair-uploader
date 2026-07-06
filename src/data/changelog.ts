@@ -22,6 +22,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.12.3",
+    date: "2026-07-06",
+    changes: [
+      "Fixed photo uploads failing — the app was addressing the wrong location in SharePoint when saving a file.",
+      "Upload errors now show the specific reason (status/code) instead of a generic message.",
+    ],
+  },
+  {
     version: "0.12.2",
     date: "2026-07-01",
     changes: [
