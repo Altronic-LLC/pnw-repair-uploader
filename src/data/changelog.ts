@@ -22,6 +22,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.14.0",
+    date: "2026-09-23",
+    changes: [
+      "On phones and tablets, a new “Gallery” button opens the device photo library so you can upload a picture you already took.",
+      "The camera screen’s “Choose file” button now opens the photo gallery on phones and tablets.",
+      "No change on the kiosk desktop — “Take photo” still works exactly as before.",
+    ],
+  },
+  {
     version: "0.13.0",
     date: "2026-07-06",
     changes: [

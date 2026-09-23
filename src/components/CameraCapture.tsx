@@ -1,6 +1,7 @@
-import { Camera, RotateCcw, Check, X, Image as ImageIcon } from "lucide-react";
+import { Camera, RotateCcw, Check, X, Images, Image as ImageIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Portal } from "./Portal";
+import { isTouchDevice } from "@/lib/device";
 
 interface CameraCaptureProps {
   /** Called with a captured/selected image blob and a suggested file name. */
@@ -18,15 +19,22 @@ interface CameraCaptureProps {
  * Fallback path: a hidden <input type="file" accept="image/*" capture> that
  * launches the native camera — used when getUserMedia is unavailable or denied
  * (older locked-down browsers, no HTTPS, permission blocked).
+ *
+ * Gallery path: on phones/tablets a second hidden input WITHOUT `capture`
+ * opens the device photo gallery, so a tech can upload a picture they already
+ * took. Hidden on the kiosk desktop, which has no gallery to speak of.
  */
 export function CameraCapture({ onCapture, onClose }: CameraCaptureProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<{ blob: Blob; url: string } | null>(null);
+  // Evaluated once on mount — the device shape does not change mid-session.
+  const [onTouchDevice] = useState(isTouchDevice);
 
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -160,10 +168,20 @@ export function CameraCapture({ onCapture, onClose }: CameraCaptureProps) {
         ) : (
           <>
             <button
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() =>
+                (onTouchDevice ? galleryInputRef : fileInputRef).current?.click()
+              }
               className="flex items-center gap-2 rounded-xl bg-white/10 px-5 py-4 text-white"
             >
-              <ImageIcon className="h-6 w-6" /> Choose file
+              {onTouchDevice ? (
+                <>
+                  <Images className="h-6 w-6" /> Gallery
+                </>
+              ) : (
+                <>
+                  <ImageIcon className="h-6 w-6" /> Choose file
+                </>
+              )}
             </button>
             <button
               onClick={takePhoto}
@@ -177,11 +195,21 @@ export function CameraCapture({ onCapture, onClose }: CameraCaptureProps) {
         )}
       </div>
 
+      {/* Native camera fallback — `capture` asks the OS for the camera app. */}
       <input
         ref={fileInputRef}
         type="file"
         accept="image/*"
         capture="environment"
+        onChange={onFilePicked}
+        className="hidden"
+      />
+      {/* Gallery picker — deliberately NO `capture`, so phones and tablets
+          open the photo library instead of the camera. */}
+      <input
+        ref={galleryInputRef}
+        type="file"
+        accept="image/*"
         onChange={onFilePicked}
         className="hidden"
       />

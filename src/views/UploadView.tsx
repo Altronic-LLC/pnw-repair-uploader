@@ -1,4 +1,4 @@
-import { Camera, ChevronLeft, FileText, Image as ImageIcon } from "lucide-react";
+import { Camera, ChevronLeft, FileText, Images, Image as ImageIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { CameraCapture } from "@/components/CameraCapture";
@@ -10,6 +10,7 @@ import { useFiles, useUpload } from "@/hooks/useLibrary";
 import { SP_ROOT_FOLDER } from "@/api/config";
 import { canUploadHere, showFilesHere } from "@/lib/folderRules";
 import { isImageFile } from "@/lib/fileTypes";
+import { isTouchDevice } from "@/lib/device";
 import type { LibraryFile, PendingUpload } from "@/types/library";
 
 interface Captured {
@@ -39,7 +40,11 @@ export function UploadView() {
   const [captured, setCaptured] = useState<Captured | null>(null);
   const [previewFile, setPreviewFile] = useState<LibraryFile | null>(null);
   const [uploads, setUploads] = useState<PendingUpload[]>([]);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
   const idRef = useRef(0);
+  // Phones and tablets have a real photo library, so offer it as a direct
+  // second route into the same naming/upload flow. Fixed for the session.
+  const [onTouchDevice] = useState(isTouchDevice);
   // Pending auto-dismiss timers for finished uploads, cleared on unmount.
   const dismissTimers = useRef<number[]>([]);
   useEffect(() => () => dismissTimers.current.forEach((t) => clearTimeout(t)), []);
@@ -90,6 +95,13 @@ export function UploadView() {
   function handleCapture(blob: Blob, suggestedName: string) {
     setCameraOpen(false);
     setCaptured({ blob, suggestedName, previewUrl: URL.createObjectURL(blob) });
+  }
+
+  // Same step 1, entered straight from the device gallery (no camera overlay).
+  function handleGalleryPick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file) handleCapture(file, file.name);
+    e.target.value = "";
   }
 
   // Step 2: user confirmed a (validated, unique) name — start the upload. The
@@ -187,12 +199,31 @@ export function UploadView() {
             Photo will be saved to{" "}
             <span className="font-medium text-fg">{folderName}</span>
           </p>
-          <button
-            onClick={() => setCameraOpen(true)}
-            className="mx-auto flex w-full max-w-md items-center justify-center gap-3 rounded-xl bg-accent py-4 text-lg font-semibold text-white active:scale-[0.98]"
-          >
-            <Camera className="h-6 w-6" /> Take photo
-          </button>
+          <div className="mx-auto flex w-full max-w-md gap-3">
+            <button
+              onClick={() => setCameraOpen(true)}
+              className="flex flex-1 items-center justify-center gap-3 rounded-xl bg-accent py-4 text-lg font-semibold text-white active:scale-[0.98]"
+            >
+              <Camera className="h-6 w-6" /> Take photo
+            </button>
+            {onTouchDevice && (
+              <button
+                onClick={() => galleryInputRef.current?.click()}
+                className="flex flex-1 items-center justify-center gap-3 rounded-xl border border-border bg-surface-2 py-4 text-lg font-semibold text-fg active:scale-[0.98]"
+              >
+                <Images className="h-6 w-6" /> Gallery
+              </button>
+            )}
+          </div>
+          {/* No `capture` attribute — that is what makes the OS open the photo
+              gallery rather than the camera. */}
+          <input
+            ref={galleryInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleGalleryPick}
+            className="hidden"
+          />
         </div>
       )}
 
