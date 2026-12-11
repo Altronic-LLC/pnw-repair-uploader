@@ -130,8 +130,14 @@ safe to keep here):
   - So set `VITE_SP_DRIVE_ID` to that, and leave `VITE_SP_ROOT_FOLDER` blank —
     the whole library is the kiosk's scope.
 
-Other libraries on the same site (not used): "PNW Repair shop info", "Site
-Collection Documents", "Site Collection Images".
+- **Second library (v0.15.0+):** **"PNW Repair shop info"** — selectable from
+  the header dropdown. Set its drive ID in `VITE_SP_SHOP_INFO_DRIVE_ID`; if
+  that is blank, the app looks the drive up by name on the site at runtime. It
+  uses the same kiosk rules as Cooper Downstream, but its jobs folder is named
+  `Open Jobs` (Cooper's is `_OPEN JOBS`): `Open Jobs` → job → `Job`. The service account needs SharePoint access to it too.
+
+Other libraries on the same site (not used): "Site Collection Documents",
+"Site Collection Images".
 
 **Still needed:** a **new Entra SPA app registration** for this kiosk
 (`VITE_AZURE_CLIENT_ID`). Until that exists, leave `VITE_USE_MOCK=true`.
@@ -207,7 +213,8 @@ Live URL: `https://altronic-llc.github.io/pnw-repair-uploader/`
 - **Settings → Pages → Build and deployment → Source: GitHub Actions.**
 - **Settings → Secrets and variables → Actions → Variables:** add
   `VITE_AZURE_TENANT_ID`, `VITE_AZURE_CLIENT_ID`, `VITE_SP_SITE_ID`, and
-  (optional) `VITE_SP_DRIVE_ID`, `VITE_SP_ROOT_FOLDER`.
+  (optional) `VITE_SP_DRIVE_ID`, `VITE_SP_SHOP_INFO_DRIVE_ID`,
+  `VITE_SP_ROOT_FOLDER`.
 - The included workflow (`.github/workflows/deploy.yml`) sets
   `VITE_USE_MOCK=false` and `VITE_BASE_PATH=/pnw-repair-uploader/` automatically.
 - Add `https://altronic-llc.github.io/pnw-repair-uploader/` as a redirect URI on

@@ -7,7 +7,7 @@ import { ImagePreviewModal } from "@/components/ImagePreviewModal";
 import { NameImageModal } from "@/components/NameImageModal";
 import { UploadQueue } from "@/components/UploadQueue";
 import { useFiles, useUpload } from "@/hooks/useLibrary";
-import { SP_ROOT_FOLDER } from "@/api/config";
+import type { LibraryDef } from "@/api/config";
 import { canUploadHere, showFilesHere } from "@/lib/folderRules";
 import { isImageFile } from "@/lib/fileTypes";
 import { isTouchDevice } from "@/lib/device";
@@ -25,7 +25,7 @@ const DONE_DISMISS_MS = 4000;
 
 /**
  * The whole kiosk flow:
- *   1. Navigate folders (FolderPicker) starting at the configured root.
+ *   1. Navigate folders (FolderPicker) starting at the library's root folder.
  *   2. See what's already in the current folder.
  *   3. Take a photo → name it (NameImageModal, with duplicate-name guard) →
  *      it joins the upload queue and uploads with per-item progress + retry.
@@ -34,8 +34,9 @@ const DONE_DISMISS_MS = 4000;
  * centered column that widens to max-w-3xl, with folders/files in responsive
  * grids. The camera and naming modal are overlays that fill any viewport.
  */
-export function UploadView() {
-  const [path, setPath] = useState<string>(SP_ROOT_FOLDER);
+export function UploadView({ library }: { library: LibraryDef }) {
+  const root = library.rootFolder;
+  const [path, setPath] = useState<string>(root);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [captured, setCaptured] = useState<Captured | null>(null);
   const [previewFile, setPreviewFile] = useState<LibraryFile | null>(null);
@@ -50,9 +51,9 @@ export function UploadView() {
   useEffect(() => () => dismissTimers.current.forEach((t) => clearTimeout(t)), []);
 
   // Files only show (and are only fetched) inside a "Job" folder or deeper.
-  const filesVisible = showFilesHere(path);
-  const { data: files } = useFiles(filesVisible ? path : null);
-  const upload = useUpload();
+  const filesVisible = showFilesHere(path, library.openJobsFolder);
+  const { data: files } = useFiles(library, filesVisible ? path : null);
+  const upload = useUpload(library);
 
   // Names that would collide in the CURRENT folder: existing files + anything
   // already queued/uploaded to this folder this session.
@@ -140,8 +141,8 @@ export function UploadView() {
     });
   }
 
-  const atRoot = path === SP_ROOT_FOLDER;
-  const folderName = path.split("/").filter(Boolean).pop() ?? "Cooper Downstream";
+  const atRoot = path === root;
+  const folderName = path.split("/").filter(Boolean).pop() ?? library.name;
 
   return (
     <div className="mx-auto flex h-full w-full max-w-3xl flex-col">
@@ -149,18 +150,18 @@ export function UploadView() {
       <div className="flex items-start gap-3 border-b border-border px-4 py-3">
         {!atRoot && (
           <button
-            onClick={() => setPath(parentOf(path, SP_ROOT_FOLDER))}
+            onClick={() => setPath(parentOf(path, root))}
             className="mt-0.5 flex shrink-0 items-center gap-1 text-sm text-fg-muted active:opacity-70"
           >
             <ChevronLeft className="h-5 w-5" /> Back
           </button>
         )}
-        <Breadcrumb path={path} rootLabel="Cooper Downstream" onNavigate={setPath} />
+        <Breadcrumb path={path} rootLabel={library.name} onNavigate={setPath} />
       </div>
 
       <div className="flex-1 overflow-y-auto pb-2">
         {/* Always allow drilling into subfolders. */}
-        <FolderPicker parentPath={path} onOpen={setPath} />
+        <FolderPicker library={library} parentPath={path} onOpen={setPath} />
 
         <div className="space-y-5 p-4">
           {filesVisible && (
@@ -193,7 +194,7 @@ export function UploadView() {
 
       {/* Capture button — only inside a job's "Job" folder or deeper. Uploads
           go into whatever folder is currently open. */}
-      {canUploadHere(path) && (
+      {canUploadHere(path, library.openJobsFolder) && (
         <div className="border-t border-border p-4">
           <p className="mb-2 text-center text-xs text-fg-subtle">
             Photo will be saved to{" "}
@@ -243,7 +244,7 @@ export function UploadView() {
       )}
 
       {previewFile && (
-        <ImagePreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />
+        <ImagePreviewModal library={library} file={previewFile} onClose={() => setPreviewFile(null)} />
       )}
     </div>
   );

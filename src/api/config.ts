@@ -31,6 +31,48 @@ export const SP_ROOT_FOLDER = (import.meta.env.VITE_SP_ROOT_FOLDER ?? "").replac
   "",
 );
 
+// -----------------------------------------------------------------------------
+// Document libraries the kiosk can target. Both live on the same SharePoint
+// site (SP_SITE_ID) and share the same open-jobs → job → "Job" layout and
+// navigation rules (lib/folderRules.ts); only the jobs folder's name differs. The user picks one from the header dropdown; the choice is
+// remembered per device (see lib/librarySelection.ts).
+// -----------------------------------------------------------------------------
+
+export type LibraryId = "cooper-downstream" | "shop-info";
+
+export interface LibraryDef {
+  id: LibraryId;
+  /** Display name — also the SharePoint library name used to find its drive. */
+  name: string;
+  /** Explicit drive ID; if unset the drive is looked up by `name` on the site. */
+  driveId?: string;
+  /** Drive-root-relative folder the app opens at ("" = library root). */
+  rootFolder: string;
+  /** Top-level folder holding the job folders — the only one unlocked at the root. */
+  openJobsFolder: string;
+}
+
+export const LIBRARIES: LibraryDef[] = [
+  {
+    id: "cooper-downstream",
+    name: "Cooper Downstream",
+    driveId: SP_DRIVE_ID || undefined,
+    rootFolder: SP_ROOT_FOLDER,
+    openJobsFolder: "_OPEN JOBS",
+  },
+  {
+    id: "shop-info",
+    name: "PNW Repair shop info",
+    driveId: import.meta.env.VITE_SP_SHOP_INFO_DRIVE_ID || undefined,
+    rootFolder: "",
+    openJobsFolder: "Open Jobs",
+  },
+];
+
+export function findLibrary(id: string | null | undefined): LibraryDef | undefined {
+  return LIBRARIES.find((l) => l.id === id);
+}
+
 /** Fail loud if real mode is on but the Graph/Entra config is incomplete. */
 export function assertGraphConfigured(): void {
   if (USE_MOCK) return;

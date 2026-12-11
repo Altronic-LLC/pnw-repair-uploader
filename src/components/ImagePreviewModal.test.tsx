@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ImagePreviewModal } from "./ImagePreviewModal";
+import { LIBRARIES } from "@/api/config";
 import type { LibraryFile } from "@/types/library";
 
 function renderWithClient(ui: React.ReactElement) {
@@ -18,7 +19,7 @@ const imageFile: LibraryFile = {
 
 describe("ImagePreviewModal (mock mode)", () => {
   it("shows the file name and a demo-mode placeholder when there are no bytes", async () => {
-    renderWithClient(<ImagePreviewModal file={imageFile} onClose={vi.fn()} />);
+    renderWithClient(<ImagePreviewModal library={LIBRARIES[0]!} file={imageFile} onClose={vi.fn()} />);
     expect(screen.getByText("intake-front.jpg")).toBeInTheDocument();
     // fetchFileBlob returns null in mock → placeholder appears once the query settles.
     expect(await screen.findByText(/preview isn’t available in demo mode/i)).toBeInTheDocument();
@@ -26,7 +27,7 @@ describe("ImagePreviewModal (mock mode)", () => {
 
   it("never offers a link out to SharePoint, even when the file has a webUrl", () => {
     renderWithClient(
-      <ImagePreviewModal
+      <ImagePreviewModal library={LIBRARIES[0]!}
         file={{ ...imageFile, webUrl: "https://example.sharepoint.com/x.jpg" }}
         onClose={vi.fn()}
       />,

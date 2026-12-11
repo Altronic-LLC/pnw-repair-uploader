@@ -87,3 +87,29 @@ describe("canUploadHere / showFilesHere (inside the Job folder)", () => {
     expect(showFilesHere("CLOSED JOBS/a/b")).toBe(false);
   });
 });
+
+describe("a library whose jobs folder is named \"Open Jobs\"", () => {
+  const OJ = "Open Jobs";
+
+  it("unlocks only Open Jobs at the root", () => {
+    expect(isFolderLocked("", "Open Jobs", OJ)).toBe(false);
+    expect(isFolderLocked("", "_OPEN JOBS", OJ)).toBe(true);
+    expect(isFolderLocked("", "CLOSED JOBS", OJ)).toBe(true);
+  });
+
+  it("applies the same job → Job rules under Open Jobs", () => {
+    expect(visibleFolders("Open Jobs", [f("_Template"), f("Job 1")], OJ).map((x) => x.name)).toEqual([
+      "Job 1",
+    ]);
+    expect(visibleFolders("Open Jobs/Job 1", [f("Customer"), f("Job")], OJ).map((x) => x.name)).toEqual([
+      "Job",
+    ]);
+    expect(canUploadHere("Open Jobs/Job 1", OJ)).toBe(false);
+    expect(canUploadHere("Open Jobs/Job 1/Job", OJ)).toBe(true);
+    expect(showFilesHere("Open Jobs/Job 1/Job/Pictures", OJ)).toBe(true);
+  });
+
+  it("doesn't treat Cooper's _OPEN JOBS path as inside a job", () => {
+    expect(canUploadHere("_OPEN JOBS/Job 1/Job", OJ)).toBe(false);
+  });
+});

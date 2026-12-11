@@ -1,19 +1,34 @@
 import { useIsAuthenticated, useMsal } from "@azure/msal-react";
 import { LogIn, LogOut } from "lucide-react";
-import { USE_MOCK } from "@/api/config";
+import { USE_MOCK, type LibraryDef, type LibraryId } from "@/api/config";
+import { LibrarySelect } from "@/components/LibrarySelect";
 import { graphScopes } from "@/auth/msalConfig";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 
-/** Slim top bar: app name + signed-in account + sign-in/out control (top right). */
-export function Header() {
+interface HeaderProps {
+  library: LibraryDef | undefined;
+  onSelectLibrary: (id: LibraryId) => void;
+}
+
+/**
+ * Top bar: app name + signed-in account, the library dropdown, and the
+ * sign-in/out control (top right). On narrow screens the dropdown drops to its
+ * own full-width row.
+ */
+export function Header({ library, onSelectLibrary }: HeaderProps) {
   const user = useCurrentUser();
   return (
-    <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-      <div className="min-w-0">
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3">
+      <div className="min-w-0 flex-1 sm:flex-none">
         <div className="text-sm font-bold tracking-tight">PNW Repair Uploader</div>
         <div className="truncate text-xs text-fg-subtle">{user.name}</div>
       </div>
-      <AccountControl />
+      <div className="order-last w-full sm:order-none sm:w-64 sm:flex-1 md:max-w-xs">
+        <LibrarySelect value={library} onChange={onSelectLibrary} />
+      </div>
+      <div className="sm:ml-auto">
+        <AccountControl />
+      </div>
     </header>
   );
 }

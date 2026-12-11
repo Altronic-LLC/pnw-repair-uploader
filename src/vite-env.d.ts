@@ -7,6 +7,7 @@ interface ImportMetaEnv {
   readonly VITE_SP_SITE_ID?: string;
   readonly VITE_SP_DRIVE_ID?: string;
   readonly VITE_SP_ROOT_FOLDER?: string;
+  readonly VITE_SP_SHOP_INFO_DRIVE_ID?: string;
   readonly VITE_BASE_PATH?: string;
 }
 

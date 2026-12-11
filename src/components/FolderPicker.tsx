@@ -2,8 +2,10 @@ import { Folder, ChevronRight, Lock } from "lucide-react";
 import { useMemo } from "react";
 import { useFolders } from "@/hooks/useLibrary";
 import { isFolderLocked, visibleFolders } from "@/lib/folderRules";
+import type { LibraryDef } from "@/api/config";
 
 interface FolderPickerProps {
+  library: LibraryDef;
   /** Current parent path (drive-root-relative). */
   parentPath: string;
   onOpen: (path: string) => void;
@@ -15,12 +17,12 @@ interface FolderPickerProps {
  * is shown but only _OPEN JOBS is unlocked; deeper, the visible set is filtered
  * (a job folder shows only its "JOB" folder, etc.).
  */
-export function FolderPicker({ parentPath, onOpen }: FolderPickerProps) {
-  const { data: folders, isLoading, isError, error } = useFolders(parentPath);
+export function FolderPicker({ library, parentPath, onOpen }: FolderPickerProps) {
+  const { data: folders, isLoading, isError, error } = useFolders(library, parentPath);
 
   const visible = useMemo(
-    () => (folders ? visibleFolders(parentPath, folders) : []),
-    [folders, parentPath],
+    () => (folders ? visibleFolders(parentPath, folders, library.openJobsFolder) : []),
+    [folders, parentPath, library.openJobsFolder],
   );
 
   if (isLoading) {
@@ -49,7 +51,7 @@ export function FolderPicker({ parentPath, onOpen }: FolderPickerProps) {
   return (
     <ul className="grid auto-rows-fr grid-cols-1 gap-2 p-3 sm:grid-cols-2 lg:grid-cols-3">
       {visible.map((f) => {
-        const locked = isFolderLocked(parentPath, f.name);
+        const locked = isFolderLocked(parentPath, f.name, library.openJobsFolder);
         if (locked) {
           return (
             <li key={f.id} className="h-full">

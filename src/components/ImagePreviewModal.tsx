@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { X, Loader2, ImageOff } from "lucide-react";
 import { useFileBlob } from "@/hooks/useLibrary";
+import type { LibraryDef } from "@/api/config";
 import { Portal } from "./Portal";
 import type { LibraryFile } from "@/types/library";
 
@@ -10,13 +11,15 @@ import type { LibraryFile } from "@/types/library";
  * SharePoint. In mock mode there are no real bytes, so a placeholder is shown.
  */
 export function ImagePreviewModal({
+  library,
   file,
   onClose,
 }: {
+  library: LibraryDef;
   file: LibraryFile;
   onClose: () => void;
 }) {
-  const { data: blob, isLoading, isError, error } = useFileBlob(file);
+  const { data: blob, isLoading, isError, error } = useFileBlob(library, file);
   const [url, setUrl] = useState<string | null>(null);
 
   useEffect(() => {

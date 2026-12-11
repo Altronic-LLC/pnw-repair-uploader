@@ -22,6 +22,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.15.0",
+    date: "2026-12-11",
+    changes: [
+      "New library dropdown at the top: choose between “Cooper Downstream” and the new “PNW Repair shop info” library.",
+      "On first launch the app asks you to choose a library; this device remembers your choice after that.",
+      "“PNW Repair shop info” works just like Cooper Downstream: open “Open Jobs” → pick a job → Job, then take or pick a photo, name it, upload, and preview images.",
+      "Cooper Downstream works exactly as before.",
+    ],
+  },
+  {
     version: "0.14.0",
     date: "2026-09-23",
     changes: [

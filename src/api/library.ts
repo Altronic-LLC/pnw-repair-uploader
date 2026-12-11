@@ -8,8 +8,8 @@
 // =============================================================================
 
 import type { LibraryFile, LibraryFolder } from "@/types/library";
-import { mockFiles, mockFolders, mockUpload } from "@/data/mockData";
-import { SP_DRIVE_ID, SP_ROOT_FOLDER, SP_SITE_ID, USE_MOCK } from "./config";
+import { mockLibrary, mockUpload } from "@/data/mockData";
+import { SP_SITE_ID, USE_MOCK, type LibraryDef } from "./config";
 import { graphFetch, graphFetchAll, graphFetchRaw } from "./graph";
 
 // 4 MB — Graph's simple-upload ceiling. Above this we must use an upload
@@ -24,10 +24,13 @@ const CHUNK_SIZE = 5 * 320 * 1024; // 1,600 KiB
  * token to the storage host). Returns null in mock mode — there are no real
  * bytes behind the mock metadata, so the preview shows a placeholder.
  */
-export async function fetchFileBlob(file: LibraryFile): Promise<Blob | null> {
+export async function fetchFileBlob(
+  lib: LibraryDef,
+  file: LibraryFile,
+): Promise<Blob | null> {
   if (USE_MOCK) return null;
   const item = await graphFetch<Record<string, unknown>>(
-    `${driveBase()}/items/${file.id}`,
+    `${await driveBase(lib)}/items/${file.id}`,
   );
   const downloadUrl = item["@microsoft.graph.downloadUrl"] as string | undefined;
   if (!downloadUrl) return null;
@@ -36,16 +39,39 @@ export async function fetchFileBlob(file: LibraryFile): Promise<Blob | null> {
   return res.blob();
 }
 
-/** Base Graph path to the target drive (explicit drive ID or the site default). */
-function driveBase(): string {
-  if (SP_DRIVE_ID) return `/drives/${SP_DRIVE_ID}`;
-  return `/sites/${SP_SITE_ID}/drive`;
+// Resolved drive IDs, per library, for libraries without an explicit drive ID.
+const resolvedDrives = new Map<string, Promise<string>>();
+
+/**
+ * Base Graph path to a library's drive. Uses the configured drive ID when set;
+ * otherwise looks the drive up by library name on the site (once, then cached).
+ */
+async function driveBase(lib: LibraryDef): Promise<string> {
+  if (lib.driveId) return `/drives/${lib.driveId}`;
+  let pending = resolvedDrives.get(lib.id);
+  if (!pending) {
+    pending = findDriveId(lib.name);
+    resolvedDrives.set(lib.id, pending);
+    // Don't cache a failure — let the next call try again.
+    pending.catch(() => resolvedDrives.delete(lib.id));
+  }
+  return `/drives/${await pending}`;
+}
+
+async function findDriveId(libraryName: string): Promise<string> {
+  const drives = await graphFetchAll<{ id: string; name: string }>(
+    `/sites/${SP_SITE_ID}/drives?$select=id,name`,
+  );
+  const want = libraryName.toLowerCase();
+  const match = drives.find((d) => d.name.toLowerCase() === want);
+  if (!match) throw new Error(`Library “${libraryName}” wasn’t found on the SharePoint site.`);
+  return match.id;
 }
 
 /** Graph item-address for a folder path relative to the drive root. */
-function folderAddress(path: string): string {
+function folderAddress(base: string, path: string): string {
   const clean = path.replace(/^\/+|\/+$/g, "");
-  return clean ? `${driveBase()}/root:/${encodeURI(clean)}:` : `${driveBase()}/root`;
+  return clean ? `${base}/root:/${encodeURI(clean)}:` : `${base}/root`;
 }
 
 /**
@@ -55,10 +81,10 @@ function folderAddress(path: string): string {
  * name after folderAddress() (which already closes the path) produces an invalid
  * "…/<folder>:/<file>:" address that Graph rejects.
  */
-function fileAddress(folderPath: string, fileName: string): string {
+function fileAddress(base: string, folderPath: string, fileName: string): string {
   const folder = folderPath.replace(/^\/+|\/+$/g, "");
   const rel = folder ? `${folder}/${fileName}` : fileName;
-  return `${driveBase()}/root:/${encodeURI(rel)}:`;
+  return `${base}/root:/${encodeURI(rel)}:`;
 }
 
 interface GraphDriveItem {
@@ -81,16 +107,19 @@ function childPath(parentPath: string, name: string): string {
  * List subfolders of `parentPath` (relative to the drive root). Pass "" for the
  * configured root. The service account only sees folders it has permission to.
  */
-export async function listFolders(parentPath = SP_ROOT_FOLDER): Promise<LibraryFolder[]> {
+export async function listFolders(
+  lib: LibraryDef,
+  parentPath = lib.rootFolder,
+): Promise<LibraryFolder[]> {
   if (USE_MOCK) {
     // Mock: return folders whose path sits directly under parentPath.
-    return mockFolders.filter((f) => {
+    return mockLibrary(lib.id).folders.filter((f) => {
       const parent = f.path.split("/").slice(0, -1).join("/");
       return parent === parentPath;
     });
   }
   const items = await graphFetchAll<GraphDriveItem>(
-    `${folderAddress(parentPath)}/children?$select=id,name,folder,parentReference&$top=200`,
+    `${folderAddress(await driveBase(lib), parentPath)}/children?$select=id,name,folder,parentReference&$top=200`,
   );
   return items
     .filter((it) => it.folder)
@@ -103,12 +132,12 @@ export async function listFolders(parentPath = SP_ROOT_FOLDER): Promise<LibraryF
 }
 
 /** List the files in a folder so the user can confirm what's already there. */
-export async function listFiles(folderPath: string): Promise<LibraryFile[]> {
+export async function listFiles(lib: LibraryDef, folderPath: string): Promise<LibraryFile[]> {
   if (USE_MOCK) {
-    return mockFiles[folderPath] ?? [];
+    return mockLibrary(lib.id).files[folderPath] ?? [];
   }
   const items = await graphFetchAll<GraphDriveItem>(
-    `${folderAddress(folderPath)}/children?$select=id,name,size,file,webUrl,lastModifiedDateTime&$top=200`,
+    `${folderAddress(await driveBase(lib), folderPath)}/children?$select=id,name,size,file,webUrl,lastModifiedDateTime&$top=200`,
   );
   return items
     .filter((it) => it.file)
@@ -127,6 +156,7 @@ export async function listFiles(folderPath: string): Promise<LibraryFile[]> {
  * `onProgress` receives 0–100. Returns the created LibraryFile.
  */
 export async function uploadFile(
+  lib: LibraryDef,
   folderPath: string,
   fileName: string,
   blob: Blob,
@@ -135,23 +165,25 @@ export async function uploadFile(
   if (USE_MOCK) {
     // Simulate progress so the UI's progress bar is exercised in mock mode.
     for (const pct of [25, 60, 90, 100]) onProgress?.(pct);
-    return mockUpload(folderPath, fileName, blob.size);
+    return mockUpload(lib.id, folderPath, fileName, blob.size);
   }
 
+  const base = await driveBase(lib);
   if (blob.size <= SIMPLE_UPLOAD_MAX) {
-    return simpleUpload(folderPath, fileName, blob, onProgress);
+    return simpleUpload(base, folderPath, fileName, blob, onProgress);
   }
-  return sessionUpload(folderPath, fileName, blob, onProgress);
+  return sessionUpload(base, folderPath, fileName, blob, onProgress);
 }
 
 /** Small files: a single PUT to the item's :/content endpoint. */
 async function simpleUpload(
+  base: string,
   folderPath: string,
   fileName: string,
   blob: Blob,
   onProgress?: (pct: number) => void,
 ): Promise<LibraryFile> {
-  const target = `${fileAddress(folderPath, fileName)}/content`;
+  const target = `${fileAddress(base, folderPath, fileName)}/content`;
   const res = await graphFetchRaw(target, {
     method: "PUT",
     headers: { "Content-Type": blob.type || "application/octet-stream" },
@@ -177,13 +209,14 @@ async function simpleUpload(
  * progress and handle the multiple of 320 KiB chunk requirement.
  */
 async function sessionUpload(
+  base: string,
   folderPath: string,
   fileName: string,
   blob: Blob,
   onProgress?: (pct: number) => void,
 ): Promise<LibraryFile> {
   const sessionRes = await graphFetchRaw(
-    `${fileAddress(folderPath, fileName)}/createUploadSession`,
+    `${fileAddress(base, folderPath, fileName)}/createUploadSession`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

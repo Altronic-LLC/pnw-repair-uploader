@@ -5,8 +5,14 @@
 //
 // NOTE: this is UX gating, not security. Real access is still enforced by the
 // service account's SharePoint permissions. This just shapes the navigation.
+//
+// The same policy applies to every library the app offers. Only the name of
+// the top-level jobs folder differs ("_OPEN JOBS" in Cooper Downstream, "Open
+// Jobs" in PNW Repair shop info), so each function takes it as `openJobs`
+// (see LibraryDef.openJobsFolder). It's matched case-insensitively.
 // =============================================================================
 
+/** Cooper Downstream's jobs folder — the default when none is passed. */
 export const OPEN_JOBS_FOLDER = "_OPEN JOBS";
 // The per-job photo folder. Matched case-insensitively — in the real library
 // it's named "Job", but tolerate "JOB"/"job" too.
@@ -14,6 +20,10 @@ export const JOB_FOLDER = "JOB";
 
 function segments(path: string): string[] {
   return path ? path.split("/") : [];
+}
+
+function isOpenJobs(name: string | undefined, openJobs: string): boolean {
+  return name != null && name.toUpperCase() === openJobs.toUpperCase();
 }
 
 function isJobFolder(name: string): boolean {
@@ -35,9 +45,9 @@ function isTemplateFolder(name: string): boolean {
  * under _OPEN JOBS is inside "Job". This is where files show and uploads are
  * allowed.
  */
-export function isInsideJob(path: string): boolean {
+export function isInsideJob(path: string, openJobs = OPEN_JOBS_FOLDER): boolean {
   const s = segments(path);
-  return s[0] === OPEN_JOBS_FOLDER && s.length >= 3;
+  return isOpenJobs(s[0], openJobs) && s.length >= 3;
 }
 
 /**
@@ -53,10 +63,11 @@ export function isInsideJob(path: string): boolean {
 export function visibleFolders<T extends { name: string }>(
   parentPath: string,
   folders: T[],
+  openJobs = OPEN_JOBS_FOLDER,
 ): T[] {
   const s = segments(parentPath);
   if (s.length === 0) return folders; // root — locked items handled separately
-  if (s[0] !== OPEN_JOBS_FOLDER) return []; // outside open jobs
+  if (!isOpenJobs(s[0], openJobs)) return []; // outside open jobs
   if (s.length === 1) return folders.filter((f) => !isTemplateFolder(f.name)); // _OPEN JOBS → all jobs, minus templates
   if (s.length === 2) return folders.filter((f) => isJobFolder(f.name)); // job → JOB only
   return folders; // inside JOB or deeper → all
@@ -67,23 +78,28 @@ export function visibleFolders<T extends { name: string }>(
  * _OPEN JOBS is accessible at the root. Below the root nothing is locked —
  * visibility is controlled by visibleFolders instead.
  */
-export function isFolderLocked(parentPath: string, folderName: string): boolean {
+export function isFolderLocked(
+  parentPath: string,
+  folderName: string,
+  openJobs = OPEN_JOBS_FOLDER,
+): boolean {
   if (segments(parentPath).length !== 0) return false;
-  return folderName !== OPEN_JOBS_FOLDER;
+  return !isOpenJobs(folderName, openJobs);
 }
 
 /**
  * Whether uploading (the camera button) is allowed at `path` — only once
  * inside a job's "Job" folder or deeper.
  */
-export function canUploadHere(path: string): boolean {
-  return isInsideJob(path);
+export function canUploadHere(path: string, openJobs = OPEN_JOBS_FOLDER): boolean {
+  return isInsideJob(path, openJobs);
 }
 
 /**
  * Whether the file list shows at `path` — only inside "Job" and deeper. At the
  * job-folder level we show only the "Job" folder and no files.
  */
-export function showFilesHere(path: string): boolean {
-  return isInsideJob(path);
+export function showFilesHere(path: string, openJobs = OPEN_JOBS_FOLDER): boolean {
+  return isInsideJob(path, openJobs);
 }
+

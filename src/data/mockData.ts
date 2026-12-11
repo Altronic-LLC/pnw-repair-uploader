@@ -1,7 +1,8 @@
+import type { LibraryId } from "@/api/config";
 import type { LibraryFile, LibraryFolder } from "@/types/library";
 
 // =============================================================================
-// Mock library data, mirroring the shape Graph returns so the UI can be built
+// Mock library data (one set per document library), mirroring the shape Graph returns so the UI can be built
 // and demoed before real Graph access exists.
 //
 // Source of the data, in priority order:
@@ -92,38 +93,91 @@ const fallbackSnapshot: Snapshot = {
   ],
 };
 
-const snap: Snapshot = realSnapshot ?? fallbackSnapshot;
+// "PNW Repair shop info" — synthetic only (made-up names, safe to commit).
+// Same layout and rules as Cooper Downstream, but the jobs folder is "Open Jobs".
+const S1 = "Open Jobs/SAMPLE SHOP JOB 20001 - EXAMPLE CUSTOMER";
+const S1_JOB = `${S1}/Job`;
+const S1_PICS = `${S1_JOB}/Pictures`;
+const shopInfoSnapshot: Snapshot = {
+  folders: [
+    { parent: "", name: "Open Jobs", path: "Open Jobs", childCount: 3 },
+    { parent: "", name: "CLOSED JOBS", path: "CLOSED JOBS", childCount: 0 },
+    { parent: "", name: "SHOP INFORMATION", path: "SHOP INFORMATION", childCount: 0 },
 
-/** True when the app is showing the real (local-only) library snapshot. */
+    { parent: "Open Jobs", name: "_New Job Documents", path: "Open Jobs/_New Job Documents", childCount: 0 },
+    { parent: "Open Jobs", name: "SAMPLE SHOP JOB 20001 - EXAMPLE CUSTOMER", path: S1, childCount: 3 },
+    {
+      parent: "Open Jobs",
+      name: "SAMPLE SHOP JOB 20002 - EXAMPLE CUSTOMER",
+      path: "Open Jobs/SAMPLE SHOP JOB 20002 - EXAMPLE CUSTOMER",
+      childCount: 0,
+    },
+
+    { parent: S1, name: "Customer", path: `${S1}/Customer`, childCount: 0 },
+    { parent: S1, name: "Job", path: S1_JOB, childCount: 1 },
+    { parent: S1, name: "Purchasing", path: `${S1}/Purchasing`, childCount: 0 },
+
+    { parent: S1_JOB, name: "Pictures", path: S1_PICS, childCount: 1 },
+  ],
+  files: [
+    { folder: S1_PICS, name: "shop-intake.jpg", size: 1_204_000, lastModified: "2026-11-02T16:10:00Z" },
+  ],
+};
+
+/** True when the app is showing the real (local-only) Cooper Downstream snapshot. */
 export const USING_REAL_SNAPSHOT = realSnapshot != null;
 
-export const mockFolders: LibraryFolder[] = snap.folders.map((f, i) => ({
-  id: `f${i}`,
-  name: f.name,
-  path: f.path,
-  childCount: f.childCount,
-}));
+export interface MockLibrary {
+  folders: LibraryFolder[];
+  files: Record<string, LibraryFile[]>;
+}
 
-export const mockFiles: Record<string, LibraryFile[]> = {};
-snap.files.forEach((file, i) => {
-  (mockFiles[file.folder] ??= []).push({
-    id: `file-${i}`,
-    name: file.name,
-    size: file.size ?? 0,
-    lastModified: file.lastModified ?? "",
+function buildMock(snap: Snapshot, prefix: string): MockLibrary {
+  const files: Record<string, LibraryFile[]> = {};
+  snap.files.forEach((file, i) => {
+    (files[file.folder] ??= []).push({
+      id: `${prefix}-file-${i}`,
+      name: file.name,
+      size: file.size ?? 0,
+      lastModified: file.lastModified ?? "",
+    });
   });
-});
+  return {
+    folders: snap.folders.map((f, i) => ({
+      id: `${prefix}-f${i}`,
+      name: f.name,
+      path: f.path,
+      childCount: f.childCount,
+    })),
+    files,
+  };
+}
+
+const mockLibraries: Record<LibraryId, MockLibrary> = {
+  "cooper-downstream": buildMock(realSnapshot ?? fallbackSnapshot, "cd"),
+  "shop-info": buildMock(shopInfoSnapshot, "si"),
+};
+
+/** Mock folders/files for one library. */
+export function mockLibrary(id: LibraryId): MockLibrary {
+  return mockLibraries[id];
+}
 
 let mockCounter = 100_000;
 
-/** Simulate a successful upload by appending to the mock file map. */
-export function mockUpload(folderPath: string, fileName: string, size: number): LibraryFile {
+/** Simulate a successful upload by appending to the library's mock file map. */
+export function mockUpload(
+  libraryId: LibraryId,
+  folderPath: string,
+  fileName: string,
+  size: number,
+): LibraryFile {
   const file: LibraryFile = {
     id: `file-${mockCounter++}`,
     name: fileName,
     size,
     lastModified: "2026-06-24T00:00:00Z",
   };
-  (mockFiles[folderPath] ??= []).push(file);
+  (mockLibraries[libraryId].files[folderPath] ??= []).push(file);
   return file;
 }

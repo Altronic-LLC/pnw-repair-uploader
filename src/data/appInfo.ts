@@ -14,13 +14,14 @@ export const MAINTAINER_EMAIL = "ray.white@altronic-llc.com";
 
 export const APP_DESCRIPTION = [
   "PNW Repair Uploader is a single-purpose kiosk web app for a locked-down device at PNW Repair.",
-  "A technician signs in once with a Microsoft (Entra) service account, picks a folder in the SharePoint “Cooper Downstream” document library, launches the device camera from inside the app, names the photo, and uploads it straight into that folder via Microsoft Graph.",
+  "A technician signs in once with a Microsoft (Entra) service account, chooses a document library from the header dropdown (“Cooper Downstream” or “PNW Repair shop info”, remembered per device), picks a folder in it, launches the device camera from inside the app, names the photo, and uploads it straight into that folder via Microsoft Graph.",
   "It is a standalone static single-page app (no backend) hosted on GitHub Pages.",
 ];
 
 export const HOW_IT_WORKS = [
   "Sign in — Entra ID SSO (Authorization Code + PKCE, a public client with no secret). On a kiosk this happens once; the token is cached so the device stays signed in.",
-  "Navigate to a job — the kiosk is locked to the photo workflow: at the top level only _OPEN JOBS is open (other folders show greyed/locked); inside _OPEN JOBS all job folders are shown (the “_”-prefixed template folders are hidden); inside a job only its “Job” folder is shown (no files at that level); inside “Job” all files and folders are shown. Files and the Take photo button only appear inside “Job” or below.",
+  "Choose a library — the header dropdown switches between “Cooper Downstream” and “PNW Repair shop info”. Nothing is selected on first launch; the choice is saved in this browser's localStorage.",
+  "Navigate to a job — both libraries use the same rules (the jobs folder is “_OPEN JOBS” in Cooper Downstream and “Open Jobs” in PNW Repair shop info; below, “_OPEN JOBS” means whichever applies): the kiosk is locked to the photo workflow: at the top level only _OPEN JOBS is open (other folders show greyed/locked); inside _OPEN JOBS all job folders are shown (the “_”-prefixed template folders are hidden); inside a job only its “Job” folder is shown (no files at that level); inside “Job” all files and folders are shown. Files and the Take photo button only appear inside “Job” or below.",
   "Capture — the in-app camera (getUserMedia live preview → JPEG) takes a photo, with a native file-picker fallback. On phones and tablets a Gallery button also opens the device photo library, for uploading a picture taken earlier.",
   "Name & validate — a dialog names the file and blocks duplicate names (case-insensitive) and illegal characters before upload.",
   "Upload — small files use a single PUT; large photos use a resumable chunked upload session with a progress bar. Failures show a clear error + Retry.",
@@ -51,11 +52,14 @@ export interface StructureItem {
 export const PROJECT_STRUCTURE: StructureItem[] = [
   { path: "src/main.tsx", desc: "Entry — QueryClient + Auth providers, mounts the app" },
   { path: "src/App.tsx", desc: "One-screen shell: Header + UploadView + Footer" },
-  { path: "src/api/config.ts", desc: "USE_MOCK boundary + SharePoint/Entra env config" },
+  { path: "src/api/config.ts", desc: "USE_MOCK boundary, SharePoint/Entra env config, LIBRARIES list" },
   { path: "src/api/graph.ts", desc: "Authenticated Graph fetch (JSON + raw binary upload)" },
-  { path: "src/api/library.ts", desc: "Folder list / file list / upload — mock + real branches" },
+  { path: "src/api/library.ts", desc: "Folder list / file list / upload per library — mock + real branches" },
   { path: "src/auth/", desc: "MSAL config, provider, sign-in gate, sign-in page" },
-  { path: "src/hooks/useLibrary.ts", desc: "useFolders / useFiles / useUpload (React Query)" },
+  { path: "src/hooks/useLibrary.ts", desc: "useFolders / useFiles / useUpload (React Query, keyed by library)" },
+  { path: "src/hooks/useSelectedLibrary.ts", desc: "The library chosen on this device" },
+  { path: "src/lib/librarySelection.ts", desc: "Persist the chosen library (localStorage)" },
+  { path: "src/components/LibrarySelect.tsx", desc: "Header library dropdown + first-run “Choose a library” screen" },
   { path: "src/hooks/useTheme.ts", desc: "Light/dark theme state + live OS-preference tracking" },
   { path: "src/lib/theme.ts", desc: "Theme persistence + resolve/apply (light/dark/system)" },
   { path: "src/components/ThemeToggle.tsx", desc: "Footer Light/Dark switch" },
@@ -67,7 +71,7 @@ export const PROJECT_STRUCTURE: StructureItem[] = [
   { path: "src/components/FolderPicker.tsx", desc: "Browse permitted folders (responsive grid)" },
   { path: "src/components/Breadcrumb.tsx", desc: "Full folder path trail; tap a crumb to jump up" },
   { path: "src/lib/device.ts", desc: "Touch-device detection (shows the gallery option on phones/tablets)" },
-  { path: "src/lib/folderRules.ts", desc: "Kiosk navigation rules (locking, JOB-only, upload gating)" },
+  { path: "src/lib/folderRules.ts", desc: "Kiosk navigation rules (locking, JOB-only, upload gating) — same for both libraries" },
   { path: "src/views/UploadView.tsx", desc: "The whole flow: navigate → capture → name → upload" },
   { path: "src/data/mockData.ts", desc: "Mock library (real local snapshot if present, else synthetic)" },
   { path: "src/data/changelog.ts", desc: "Version history (drives footer version + history modal)" },
@@ -85,13 +89,14 @@ export const ENV_VARS: EnvVar[] = [
   { name: "VITE_AZURE_TENANT_ID", desc: "Entra tenant ID" },
   { name: "VITE_AZURE_CLIENT_ID", desc: "Entra SPA app registration client ID (needed for live mode)" },
   { name: "VITE_SP_SITE_ID", desc: "SharePoint site ID (PNW Repair Shop)" },
-  { name: "VITE_SP_DRIVE_ID", desc: "Target library drive ID (Cooper Downstream)" },
-  { name: "VITE_SP_ROOT_FOLDER", desc: "Optional folder path to scope/start in (blank = library root)" },
+  { name: "VITE_SP_DRIVE_ID", desc: "Cooper Downstream drive ID (looked up by name if blank)" },
+  { name: "VITE_SP_ROOT_FOLDER", desc: "Optional Cooper Downstream folder to start in (blank = library root)" },
+  { name: "VITE_SP_SHOP_INFO_DRIVE_ID", desc: "PNW Repair shop info drive ID (looked up by name if blank)" },
   { name: "VITE_BASE_PATH", desc: "GitHub Pages base path, e.g. /<repo-name>/ (set by CI)" },
 ];
 
 export const SHAREPOINT = {
   site: "PNW Repair Shop",
   siteUrl: "https://coopermachineryservices.sharepoint.com/sites/PNWRepairShop",
-  library: "Cooper Downstream",
+  library: "Cooper Downstream, PNW Repair shop info",
 };
