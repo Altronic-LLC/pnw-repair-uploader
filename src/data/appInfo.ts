@@ -32,6 +32,7 @@ export const SECURITY_MODEL = [
   "The static bundle is public and readable — client-side gating (which folders show, disabled buttons) is UX only, never a security boundary.",
   "Real enforcement is the SharePoint/Graph permission layer: the service account is granted access to only specific folders. With delegated auth, what the kiosk can touch = app grant ∩ the signed-in account's own permissions.",
   "Auth is a public client (PKCE) — there is no client secret anywhere. A static site can't hold one; app-only access would require a backend.",
+  "Browser hardening: GitHub Pages can't set response headers, so the build injects a strict Content-Security-Policy (scripts by 'self' + SHA-256 hash, no unsafe-inline; network limited to Microsoft login, Graph and SharePoint) and a no-referrer policy as <meta> tags, and the boot script hides the page if another site frames it. Header-only protections (HSTS, X-Frame-Options, nosniff, Permissions-Policy, COOP/COEP) need a host that sets headers.",
 ];
 
 export const TECH_STACK = [
@@ -50,6 +51,7 @@ export interface StructureItem {
 }
 
 export const PROJECT_STRUCTURE: StructureItem[] = [
+  { path: "vite-plugins/securityPolicy.ts", desc: "Build-time CSP + referrer meta tags, inline-script hashing, HTML comment stripping" },
   { path: "src/main.tsx", desc: "Entry — QueryClient + Auth providers, mounts the app" },
   { path: "src/App.tsx", desc: "One-screen shell: Header + UploadView + Footer" },
   { path: "src/api/config.ts", desc: "USE_MOCK boundary, SharePoint/Entra env config, LIBRARIES list" },

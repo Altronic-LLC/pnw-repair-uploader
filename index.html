@@ -9,10 +9,30 @@
     />
     <meta name="theme-color" content="#CB2C30" />
     <title>PNW Repair Uploader</title>
-    <!-- Apply the saved/OS theme before first paint to avoid a flash. Mirrors
-         the rules in src/lib/theme.ts — keep them in sync. -->
+    <!-- Boot script, runs before first paint. HTML comments are stripped and a
+         CSP hash for this script is generated at build time
+         (vite-plugins/securityPolicy.ts), so edit freely.
+         1. Anti-clickjacking: GitHub Pages can't send X-Frame-Options or CSP
+            frame-ancestors, so if another site frames this page, hide it and
+            try to break out. Same-origin frames (MSAL's silent-renew iframe)
+            are allowed.
+         2. Apply the saved/OS theme to avoid a flash. Mirrors the rules in
+            src/lib/theme.ts — keep them in sync. -->
     <script>
       (function () {
+        if (window.top !== window.self) {
+          var foreign = true;
+          try {
+            foreign = window.top.location.origin !== window.location.origin;
+          } catch (e) {}
+          if (foreign) {
+            document.documentElement.style.display = "none";
+            try {
+              window.top.location = window.location.href;
+            } catch (e) {}
+            return;
+          }
+        }
         try {
           var p = localStorage.getItem("pnw-uploader-theme");
           var dark =

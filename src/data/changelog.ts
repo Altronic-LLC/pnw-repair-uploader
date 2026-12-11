@@ -22,6 +22,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.16.1",
+    date: "2026-12-11",
+    changes: [
+      "Security hardening: the app now ships a strict Content Security Policy and sends no referrer to other sites.",
+      "The app refuses to display inside another website's frame (protects against clickjacking).",
+    ],
+  },
+  {
     version: "0.16.0",
     date: "2026-12-11",
     changes: [
