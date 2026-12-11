@@ -22,6 +22,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.16.0",
+    date: "2026-12-11",
+    changes: [
+      "Photos in a folder now show as a thumbnail grid. Use the Grid / List buttons to switch views; the device remembers your choice.",
+      "Tap any photo to view it full-screen, then step through the folder’s photos with the arrows, a swipe, or the ← / → keys.",
+    ],
+  },
+  {
     version: "0.15.0",
     date: "2026-12-11",
     changes: [

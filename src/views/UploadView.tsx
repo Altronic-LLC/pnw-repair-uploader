@@ -1,7 +1,8 @@
-import { Camera, ChevronLeft, FileText, Images, Image as ImageIcon } from "lucide-react";
+import { Camera, ChevronLeft, Images } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { CameraCapture } from "@/components/CameraCapture";
+import { FileBrowser } from "@/components/FileBrowser";
 import { FolderPicker } from "@/components/FolderPicker";
 import { ImagePreviewModal } from "@/components/ImagePreviewModal";
 import { NameImageModal } from "@/components/NameImageModal";
@@ -141,6 +142,9 @@ export function UploadView({ library }: { library: LibraryDef }) {
     });
   }
 
+  // Every image in this folder, for stepping through in the viewer.
+  const images = useMemo(() => (files ?? []).filter((f) => isImageFile(f.name)), [files]);
+
   const atRoot = path === root;
   const folderName = path.split("/").filter(Boolean).pop() ?? library.name;
 
@@ -165,20 +169,7 @@ export function UploadView({ library }: { library: LibraryDef }) {
 
         <div className="space-y-5 p-4">
           {filesVisible && (
-            <section>
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-subtle">
-                In this folder
-              </h2>
-              {files?.length ? (
-                <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                  {files.map((f) => (
-                    <FileItem key={f.id} file={f} onPreview={setPreviewFile} />
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-fg-subtle">No files yet.</p>
-              )}
-            </section>
+            <FileBrowser library={library} files={files} onPreview={setPreviewFile} />
           )}
 
           {uploads.length > 0 && (
@@ -244,42 +235,14 @@ export function UploadView({ library }: { library: LibraryDef }) {
       )}
 
       {previewFile && (
-        <ImagePreviewModal library={library} file={previewFile} onClose={() => setPreviewFile(null)} />
+        <ImagePreviewModal
+          library={library}
+          images={images}
+          startIndex={images.findIndex((f) => f.id === previewFile.id)}
+          onClose={() => setPreviewFile(null)}
+        />
       )}
     </div>
-  );
-}
-
-/**
- * One file row. Only images are openable (in-app lightbox) — this is an
- * upload kiosk, so other files (PDFs, reports) are listed for context but are
- * deliberately non-interactive and never navigate the device away.
- */
-function FileItem({
-  file,
-  onPreview,
-}: {
-  file: LibraryFile;
-  onPreview: (file: LibraryFile) => void;
-}) {
-  if (isImageFile(file.name)) {
-    return (
-      <li>
-        <button
-          onClick={() => onPreview(file)}
-          className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-sm text-fg-muted hover:bg-surface-3"
-        >
-          <ImageIcon className="h-4 w-4 shrink-0 text-accent" />
-          <span className="truncate">{file.name}</span>
-        </button>
-      </li>
-    );
-  }
-  return (
-    <li className="flex items-center gap-2 px-1 py-1 text-sm text-fg-muted">
-      <FileText className="h-4 w-4 shrink-0 text-fg-subtle" />
-      <span className="truncate">{file.name}</span>
-    </li>
   );
 }
 

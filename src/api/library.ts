@@ -39,6 +39,23 @@ export async function fetchFileBlob(
   return res.blob();
 }
 
+/**
+ * URL of a small SharePoint-generated preview of an image, for grid tiles.
+ * SharePoint returns a short-lived, pre-authenticated URL, so it can go
+ * straight into an <img>. Returns null in mock mode or when SharePoint has no
+ * thumbnail for the file.
+ */
+export async function fetchThumbnailUrl(
+  lib: LibraryDef,
+  file: LibraryFile,
+): Promise<string | null> {
+  if (USE_MOCK) return null;
+  const thumb = await graphFetch<{ url?: string }>(
+    `${await driveBase(lib)}/items/${file.id}/thumbnails/0/medium`,
+  );
+  return thumb.url ?? null;
+}
+
 // Resolved drive IDs, per library, for libraries without an explicit drive ID.
 const resolvedDrives = new Map<string, Promise<string>>();
 

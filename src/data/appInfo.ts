@@ -25,7 +25,7 @@ export const HOW_IT_WORKS = [
   "Capture — the in-app camera (getUserMedia live preview → JPEG) takes a photo, with a native file-picker fallback. On phones and tablets a Gallery button also opens the device photo library, for uploading a picture taken earlier.",
   "Name & validate — a dialog names the file and blocks duplicate names (case-insensitive) and illegal characters before upload.",
   "Upload — small files use a single PUT; large photos use a resumable chunked upload session with a progress bar. Failures show a clear error + Retry.",
-  "View — tap an existing photo to preview it full-screen inside the app (fetched via Graph). Other file types (PDFs, reports) are listed for context but aren't openable — the kiosk is for uploading images.",
+  "View — a folder's files show as a thumbnail grid (SharePoint-generated thumbnails, loaded as tiles scroll into view) or a plain list; the choice is remembered per device. Tap a photo to view it full-screen inside the app (fetched via Graph) and step through the folder's photos with arrows, swipe, or ← / →. Other file types (PDFs, reports) are listed for context but aren't openable — the kiosk is for uploading images.",
 ];
 
 export const SECURITY_MODEL = [
@@ -54,9 +54,9 @@ export const PROJECT_STRUCTURE: StructureItem[] = [
   { path: "src/App.tsx", desc: "One-screen shell: Header + UploadView + Footer" },
   { path: "src/api/config.ts", desc: "USE_MOCK boundary, SharePoint/Entra env config, LIBRARIES list" },
   { path: "src/api/graph.ts", desc: "Authenticated Graph fetch (JSON + raw binary upload)" },
-  { path: "src/api/library.ts", desc: "Folder list / file list / upload per library — mock + real branches" },
+  { path: "src/api/library.ts", desc: "Folder list / file list / thumbnails / upload per library — mock + real branches" },
   { path: "src/auth/", desc: "MSAL config, provider, sign-in gate, sign-in page" },
-  { path: "src/hooks/useLibrary.ts", desc: "useFolders / useFiles / useUpload (React Query, keyed by library)" },
+  { path: "src/hooks/useLibrary.ts", desc: "useFolders / useFiles / useThumbnail / useUpload (React Query, keyed by library)" },
   { path: "src/hooks/useSelectedLibrary.ts", desc: "The library chosen on this device" },
   { path: "src/lib/librarySelection.ts", desc: "Persist the chosen library (localStorage)" },
   { path: "src/components/LibrarySelect.tsx", desc: "Header library dropdown + first-run “Choose a library” screen" },
@@ -66,7 +66,9 @@ export const PROJECT_STRUCTURE: StructureItem[] = [
   { path: "src/components/Portal.tsx", desc: "Renders overlays into <body> so modals sit above everything" },
   { path: "src/components/CameraCapture.tsx", desc: "getUserMedia camera capture + file/gallery fallback" },
   { path: "src/components/NameImageModal.tsx", desc: "Name-the-photo dialog with dedupe + validation" },
-  { path: "src/components/ImagePreviewModal.tsx", desc: "In-app full-screen image preview (lightbox)" },
+  { path: "src/components/ImagePreviewModal.tsx", desc: "In-app full-screen image viewer with previous/next" },
+  { path: "src/components/FileBrowser.tsx", desc: "“In this folder” as a thumbnail grid or list" },
+  { path: "src/lib/fileView.ts", desc: "Remember grid/list view per device (localStorage)" },
   { path: "src/components/UploadQueue.tsx", desc: "Per-file upload progress / status / retry" },
   { path: "src/components/FolderPicker.tsx", desc: "Browse permitted folders (responsive grid)" },
   { path: "src/components/Breadcrumb.tsx", desc: "Full folder path trail; tap a crumb to jump up" },

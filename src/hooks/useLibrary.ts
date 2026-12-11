@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchFileBlob, listFiles, listFolders, uploadFile } from "@/api/library";
+import {
+  fetchFileBlob,
+  fetchThumbnailUrl,
+  listFiles,
+  listFolders,
+  uploadFile,
+} from "@/api/library";
 import type { LibraryDef } from "@/api/config";
 import type { LibraryFile } from "@/types/library";
 
@@ -30,6 +36,20 @@ export function useFileBlob(lib: LibraryDef, file: LibraryFile | null) {
     queryFn: () => fetchFileBlob(lib, file as LibraryFile),
     enabled: file != null,
     staleTime: 5 * 60_000,
+  });
+}
+
+/**
+ * Thumbnail URL for a grid tile. Only fetched once `enabled` (the tile is on
+ * screen). Thumbnail URLs expire, so they're refreshed after 30 minutes.
+ */
+export function useThumbnail(lib: LibraryDef, file: LibraryFile, enabled: boolean) {
+  return useQuery({
+    queryKey: [lib.id, "thumbnail", file.id],
+    queryFn: () => fetchThumbnailUrl(lib, file),
+    enabled,
+    staleTime: 30 * 60_000,
+    retry: false,
   });
 }
 
