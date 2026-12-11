@@ -1,5 +1,11 @@
 import { createHash } from "node:crypto";
-import { hardenHtml, inlineScriptHashes, stripHtmlComments } from "./securityPolicy";
+import {
+  PASSWORD_ASSIGNMENT,
+  hardenHtml,
+  inlineScriptHashes,
+  maskPasswordLiterals,
+  stripHtmlComments,
+} from "./securityPolicy";
 
 const SCRIPT = "\n  console.log(1);\n";
 const HTML = `<!doctype html><html><head>
@@ -34,5 +40,18 @@ describe("securityPolicy", () => {
     expect(out).toContain("style-src 'self';");
     expect(out).not.toContain("unsafe-inline");
     expect(out).not.toContain("a comment");
+  });
+
+  it("masks password-like literals without changing behaviour", () => {
+    const src =
+      'var a={email:!0,password:!0,tel:!0},b={username:"username",password:"password"},c={"password":1};' +
+      'var d=t.type==="password";';
+    const out = maskPasswordLiterals(src);
+    expect(out).not.toMatch(PASSWORD_ASSIGNMENT);
+    expect(out).not.toContain('"password"');
+    const run = (code: string, type: string) =>
+      new Function("t", `${code} return [a.password,b.password,c.password,d];`)({ type });
+    expect(run(out, "password")).toEqual(run(src, "password"));
+    expect(run(out, "text")).toEqual(run(src, "text"));
   });
 });

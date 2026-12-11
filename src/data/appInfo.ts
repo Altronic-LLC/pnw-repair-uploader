@@ -51,7 +51,7 @@ export interface StructureItem {
 }
 
 export const PROJECT_STRUCTURE: StructureItem[] = [
-  { path: "vite-plugins/securityPolicy.ts", desc: "Build-time CSP + referrer meta tags, inline-script hashing, HTML comment stripping" },
+  { path: "vite-plugins/securityPolicy.ts", desc: "Build-time CSP + referrer meta tags, inline-script hashing, HTML comment stripping, masks library password-field literals that trip secret scanners" },
   { path: "src/main.tsx", desc: "Entry — QueryClient + Auth providers, mounts the app" },
   { path: "src/App.tsx", desc: "One-screen shell: Header + UploadView + Footer" },
   { path: "src/api/config.ts", desc: "USE_MOCK boundary, SharePoint/Entra env config, LIBRARIES list" },
